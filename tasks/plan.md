@@ -37,6 +37,6 @@ Tasks 3 and 4 are independent of each other. Everything else is sequential.
 | Login form flashes before a saved session loads | Medium | Show the loading state until status is known; tested in Task 6 |
 | Uncommitted work is lost again | Medium | Commit after every task |
 
-## Open Questions
+## Decisions
 
-1. Which phones are available for testing: iPhone, Android, or both?
+- Testing is on an Android phone only. iOS stays unverified in V1.

@@ -1,12 +1,8 @@
 import { fireEvent, renderRouter, screen, testRouter } from 'expo-router/testing-library';
 
-import { ApiError, login, type User } from '@/lib/api';
+import { ApiError, getCurrentUser, login, type User } from '@/lib/api';
+import { resetTokenCache, saveTokens } from '@/lib/token-storage';
 
-jest.mock('expo-secure-store', () => ({
-  getItemAsync: jest.fn(async () => null),
-  setItemAsync: jest.fn(async () => {}),
-  deleteItemAsync: jest.fn(async () => {}),
-}));
 jest.mock('@/lib/api', () => ({
   ...jest.requireActual('@/lib/api'),
   login: jest.fn(),
@@ -16,6 +12,8 @@ jest.mock('@/lib/api', () => ({
 jest.mock('@/components/animated-icon', () => ({ AnimatedSplashOverlay: () => null }));
 
 const loginMock = jest.mocked(login);
+const getCurrentUserMock = jest.mocked(getCurrentUser);
+const secureStore = jest.requireActual('expo-secure-store');
 
 const user: User = {
   id: 1,
@@ -27,6 +25,10 @@ const user: User = {
 };
 
 beforeEach(() => {
+  secureStore.__reset();
+  resetTokenCache();
+  getCurrentUserMock.mockReset();
+  getCurrentUserMock.mockResolvedValue(user);
   loginMock.mockReset();
   loginMock.mockResolvedValue({ access_token: 'access', refresh_token: 'refresh', user });
 });
@@ -78,4 +80,46 @@ it('returns to an empty login form after logout', async () => {
   expect(await screen.findByLabelText('Email')).toHaveDisplayValue('');
   expect(screen).toHavePathname('/login');
   expect(testRouter.canGoBack()).toBe(false);
+});
+
+describe('launch with a saved login', () => {
+  beforeEach(async () => {
+    await saveTokens({ access: 'access', refresh: 'refresh' });
+    resetTokenCache();
+  });
+
+  it('shows Loading..., never Login, then the signed-in screen', async () => {
+    let finish = (_user: User) => {};
+    getCurrentUserMock.mockReturnValue(new Promise<User>((resolve) => (finish = resolve)));
+    await renderRouter('./src/app', { initialUrl: '/' });
+
+    expect(screen.getByText('Loading...')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+
+    finish(user);
+    expect(await screen.findByText('Admin User')).toBeOnTheScreen();
+  });
+
+  it('offers Retry and Logout when the server cannot be reached', async () => {
+    getCurrentUserMock.mockRejectedValueOnce(
+      new ApiError("Can't reach the server. Check your connection and try again.", null),
+    );
+    await renderRouter('./src/app', { initialUrl: '/' });
+
+    expect(
+      await screen.findByText("Can't reach the server. Check your connection and try again."),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Admin User')).toBeOnTheScreen();
+  });
+
+  it('goes to Login after Logout on the connection error screen', async () => {
+    getCurrentUserMock.mockRejectedValueOnce(new ApiError('offline', null));
+    await renderRouter('./src/app', { initialUrl: '/' });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Logout' }));
+
+    expect(await screen.findByLabelText('Email')).toBeOnTheScreen();
+  });
 });

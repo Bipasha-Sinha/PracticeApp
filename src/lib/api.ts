@@ -1,6 +1,7 @@
-import { create, isAxiosError } from 'axios';
+import { create, isAxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import { getApiUrl } from '@/config';
+import { clearTokens, loadTokens, saveTokens } from '@/lib/token-storage';
 
 export const REQUEST_TIMEOUT_MS = 12_000;
 
@@ -41,24 +42,68 @@ export const api = create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-api.interceptors.request.use((config) => {
+type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+
+const sessionExpiredListeners = new Set<() => void>();
+
+/** Called when a refresh fails and the stored tokens have been deleted. */
+export function onSessionExpired(listener: () => void) {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+api.interceptors.request.use(async (config) => {
   config.baseURL = getApiUrl();
+  const tokens = await loadTokens();
+  if (tokens && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${tokens.access}`;
+  }
   return config;
 });
 
-api.interceptors.response.use(undefined, (error: unknown) => {
+// Copied from the web app's api.js: on a 401, refresh once and retry the request.
+api.interceptors.response.use(undefined, async (error: unknown) => {
+  const config = isAxiosError(error) ? (error.config as RetryableConfig | undefined) : undefined;
+  const isAuthCall = config?.url?.startsWith('/auth/');
+
+  if (isAxiosError(error) && error.response?.status === 401 && config && !config._retried && !isAuthCall) {
+    const tokens = await loadTokens();
+    if (tokens?.refresh) {
+      config._retried = true;
+      let access: string;
+      try {
+        access = await refreshAccessToken(tokens.refresh);
+      } catch {
+        await clearTokens().catch(() => {});
+        sessionExpiredListeners.forEach((listener) => listener());
+        throw toApiError(error);
+      }
+      await saveTokens({ access, refresh: tokens.refresh });
+      config.headers.Authorization = `Bearer ${access}`;
+      return api.request(config);
+    }
+  }
   throw toApiError(error);
 });
+
+async function refreshAccessToken(refreshToken: string) {
+  // The backend reads the token from the query string. The web app sends a
+  // JSON body instead, which the backend rejects with a 422.
+  const { data } = await api.post<LoginResponse>('/auth/refresh', undefined, {
+    params: { refresh_token: refreshToken },
+  });
+  return data.access_token;
+}
 
 export async function login(email: string, password: string) {
   const { data } = await api.post<LoginResponse>('/auth/login', { email, password });
   return data;
 }
 
-export async function getCurrentUser(token: string) {
-  const { data } = await api.get<User>('/users/me', {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+export async function getCurrentUser() {
+  const { data } = await api.get<User>('/users/me');
   return data;
 }
 

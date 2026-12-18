@@ -33,6 +33,8 @@ export const Brand = {
   // One shade darker than the web button, so white text meets WCAG AA contrast.
   button: '#0369a1',
   card: '#ffffff',
+  secondary: '#e5e7eb',
+  screen: '#f9fafb',
   heading: '#111827',
   label: '#374151',
   muted: '#4b5563',

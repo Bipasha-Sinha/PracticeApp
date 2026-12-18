@@ -1,7 +1,11 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import { getApiUrl } from '@/config';
-import { api, getCurrentUser, login, REQUEST_TIMEOUT_MS } from '@/lib/api';
+import { api, getCurrentUser, login, onSessionExpired, REQUEST_TIMEOUT_MS } from '@/lib/api';
+import { loadTokens, resetTokenCache, saveTokens } from '@/lib/token-storage';
+
+const secureStore = jest.requireActual('expo-secure-store');
+
 
 const user = {
   id: 3,
@@ -35,6 +39,8 @@ function lastRequest(): InternalAxiosRequestConfig {
 }
 
 beforeEach(() => {
+  secureStore.__reset();
+  resetTokenCache();
   adapter.mockReset();
   api.defaults.adapter = adapter;
   process.env.EXPO_PUBLIC_API_URL = 'http://api.test';
@@ -125,18 +131,96 @@ describe('login', () => {
 });
 
 describe('getCurrentUser', () => {
-  it('sends the token and returns the user', async () => {
+  it('sends the stored token and returns the user', async () => {
+    await saveTokens({ access: 'abc', refresh: 'def' });
     respond(200, user);
 
-    await expect(getCurrentUser('abc')).resolves.toEqual(user);
+    await expect(getCurrentUser()).resolves.toEqual(user);
 
     expect(lastRequest().url).toBe('/users/me');
     expect(lastRequest().headers.Authorization).toBe('Bearer abc');
   });
+});
 
-  it('rejects with status 401 for a bad token', async () => {
-    respond(401, { detail: 'Could not validate credentials' });
+describe('token refresh', () => {
+  type Reply = [number, unknown];
 
-    await expect(getCurrentUser('bad')).rejects.toMatchObject({ status: 401 });
+  /** Answers each request from `routes`, keyed by URL, in order. */
+  function route(routes: Record<string, Reply[]>) {
+    adapter.mockImplementation(async (config: InternalAxiosRequestConfig) => {
+      const [status, data] = routes[config.url!].shift()!;
+      const response = { data, status, statusText: '', headers: {}, config };
+      if (status < 300) return response;
+      throw new AxiosError('Request failed', AxiosError.ERR_BAD_RESPONSE, config, null, response);
+    });
+  }
+
+  const unauthorized: Reply = [401, { detail: 'Could not validate credentials' }];
+
+  it('refreshes once with the token in the query string, then retries', async () => {
+    await saveTokens({ access: 'old', refresh: 'def' });
+    route({
+      '/users/me': [unauthorized, [200, user]],
+      '/auth/refresh': [[200, { access_token: 'new', refresh_token: 'def', user }]],
+    });
+
+    await expect(getCurrentUser()).resolves.toEqual(user);
+
+    const refresh = adapter.mock.calls[1][0];
+    expect(refresh.method).toBe('post');
+    expect(refresh.params).toEqual({ refresh_token: 'def' });
+    expect(refresh.data).toBeUndefined();
+    expect(lastRequest().headers.Authorization).toBe('Bearer new');
+    resetTokenCache();
+    await expect(loadTokens()).resolves.toEqual({ access: 'new', refresh: 'def' });
+  });
+
+  it('signs out and deletes both tokens when the refresh fails', async () => {
+    await saveTokens({ access: 'old', refresh: 'def' });
+    route({
+      '/users/me': [unauthorized],
+      '/auth/refresh': [[401, { detail: 'Invalid refresh token' }]],
+    });
+    const expired = jest.fn();
+    const unsubscribe = onSessionExpired(expired);
+
+    await expect(getCurrentUser()).rejects.toMatchObject({ status: 401 });
+
+    unsubscribe();
+    expect(expired).toHaveBeenCalledTimes(1);
+    expect(secureStore.__items.size).toBe(0);
+    await expect(loadTokens()).resolves.toBeNull();
+  });
+
+  it('retries only once when the new token is also rejected', async () => {
+    await saveTokens({ access: 'old', refresh: 'def' });
+    route({
+      '/users/me': [unauthorized, unauthorized],
+      '/auth/refresh': [[200, { access_token: 'new', refresh_token: 'def', user }]],
+    });
+
+    await expect(getCurrentUser()).rejects.toMatchObject({ status: 401 });
+
+    expect(adapter).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not refresh after a wrong password', async () => {
+    await saveTokens({ access: 'old', refresh: 'def' });
+    route({ '/auth/login': [[401, { detail: 'Incorrect email or password' }]] });
+
+    await expect(login('john@test.com', 'no')).rejects.toMatchObject({
+      message: 'Incorrect email or password',
+    });
+
+    expect(adapter).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not refresh without a refresh token', async () => {
+    await saveTokens({ access: 'old', refresh: null });
+    route({ '/users/me': [unauthorized] });
+
+    await expect(getCurrentUser()).rejects.toMatchObject({ status: 401 });
+
+    expect(adapter).toHaveBeenCalledTimes(1);
   });
 });

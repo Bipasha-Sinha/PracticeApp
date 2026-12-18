@@ -1,8 +1,10 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { ConnectionError } from '@/components/connection-error';
+import { Brand } from '@/constants/theme';
 import { SessionProvider, useSession } from '@/context/session';
 
 SplashScreen.preventAutoHideAsync();
@@ -20,8 +22,27 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { status } = useSession();
-  const signedIn = status === 'signedIn';
+  const session = useSession();
+
+  // Checking a saved login: show neither screen, so Login never flashes.
+  if (session.status === 'loading') {
+    return (
+      <View style={styles.loading}>
+        <Text style={styles.loadingText}>Loading...</Text>
+      </View>
+    );
+  }
+  if (session.status === 'offline') {
+    return (
+      <ConnectionError
+        message={session.message}
+        onRetry={session.retry}
+        onLogout={() => void session.signOut().catch(() => {})}
+      />
+    );
+  }
+
+  const signedIn = session.status === 'signedIn';
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -34,3 +55,8 @@ function RootNavigator() {
     </Stack>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.screen },
+  loadingText: { fontSize: 16, color: Brand.muted },
+});

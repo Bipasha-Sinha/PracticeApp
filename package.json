@@ -53,7 +53,8 @@
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
-      "\\.css$": "<rootDir>/jest/css-stub.js"
+      "\\.css$": "<rootDir>/jest/css-stub.js",
+      "^expo-secure-store$": "<rootDir>/jest/secure-store.js"
     }
   }
 }

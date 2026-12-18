@@ -14,24 +14,24 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
 
 ## Module: session (`SPEC-session.md`)
 
-- [ ] **S1: Switch the API client to axios**
+- [x] **S1: Switch the API client to axios**
   - Acceptance: the API URL comes only from `src/config.ts`; all existing API tests pass on axios; the error messages and 15-second timeout are unchanged.
   - Files: `package.json`, `src/config.ts`, `src/lib/api.ts`, `src/__tests__/api.test.ts`, `.env.example`
 
-- [ ] **S2: Store both tokens and refresh on 401**
+- [x] **S2: Store both tokens and refresh on 401**
   - Acceptance: a 401 triggers one `POST /auth/refresh?refresh_token=` and a single retry; a failed refresh deletes both tokens and signs out; the refresh call itself is never retried.
   - Files: `src/lib/api.ts`, `src/lib/token-storage.ts`, `src/context/session.tsx`, `src/__tests__/api.test.ts`, `src/__tests__/session.test.tsx`
 
-- [ ] **S3: Restore the session at launch**
+- [x] **S3: Restore the session at launch** (committed with S2; they share the session code)
   - Acceptance: a valid token opens the app with no login flash; a rejected token shows Login; an unreachable server shows the message with "Retry" and "Logout".
   - Files: `src/context/session.tsx`, `src/app/_layout.tsx`, `src/components/connection-error.tsx`, `src/__tests__/session.test.tsx`, `src/__tests__/routes.test.tsx`
 
-- [ ] **S4: Add shared Button and TextField, and use them on Login**
+- [x] **S4: Add shared Button and TextField, and use them on Login**
   - Acceptance: the login controls match the spec's test ID table; the toggle reads "Show password" / "Hide password"; login tests pass.
   - Files: `src/components/button.tsx`, `src/components/text-field.tsx`, `src/components/login-form.tsx`, `src/__tests__/login-form.test.tsx`
 
 ### Checkpoint: session
-- [ ] All checks pass
+- [x] All checks pass
 - [ ] Phone: log in as john, close and reopen the app, and he is still signed in
 
 ## Module: catalog (`SPEC-catalog.md`)

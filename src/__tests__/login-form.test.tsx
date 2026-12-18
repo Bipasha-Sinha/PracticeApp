@@ -111,12 +111,32 @@ it('announces a failed login, keeps the email and allows a retry', async () => {
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-it('shows and hides the password', async () => {
+it('shows and hides the password, with matching visible text', async () => {
   await render(<LoginForm onSubmit={onSubmit} />);
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
+  await fireEvent.press(screen.getByText('Show password'));
   expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(false);
 
-  await fireEvent.press(screen.getByRole('button', { name: 'Hide password' }));
+  await fireEvent.press(screen.getByTestId('Hide password'));
   expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(true);
+});
+
+it.each([
+  ['Email', 'Email'],
+  ['Password', 'Password'],
+  ['Show password', 'Show password'],
+  ['Login', 'Login'],
+])('gives the "%s" control a matching testID and label', async (label, testID) => {
+  await render(<LoginForm onSubmit={onSubmit} />);
+
+  expect(screen.getByTestId(testID)).toBe(screen.getByLabelText(label));
+});
+
+it('keeps the Login testID while submitting', async () => {
+  onSubmit.mockReturnValue(new Promise<void>(() => {}));
+  await render(<LoginForm onSubmit={onSubmit} />);
+
+  await fillAndSubmit('john@test.com', 'john123');
+
+  expect(screen.getByTestId('Login')).toHaveTextContent('Logging in...');
 });

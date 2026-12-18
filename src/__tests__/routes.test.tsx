@@ -28,7 +28,7 @@ const user: User = {
 
 beforeEach(() => {
   loginMock.mockReset();
-  loginMock.mockResolvedValue({ access_token: 'access', user });
+  loginMock.mockResolvedValue({ access_token: 'access', refresh_token: 'refresh', user });
 });
 
 async function submitLogin() {

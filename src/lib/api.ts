@@ -1,9 +1,11 @@
+import { create, isAxiosError } from 'axios';
+
+import { getApiUrl } from '@/config';
+
 export const REQUEST_TIMEOUT_MS = 12_000;
 
 const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
 const UNREACHABLE_MESSAGE = "Can't reach the server. Check your connection and try again.";
-const MISSING_URL_MESSAGE =
-  'EXPO_PUBLIC_API_URL is not set. Copy .env.example to .env.local, then restart Expo.';
 
 export type UserRole = 'customer' | 'admin' | 'moderator' | 'support';
 
@@ -18,6 +20,7 @@ export type User = {
 
 export type LoginResponse = {
   access_token: string;
+  refresh_token: string;
   user: User;
 };
 
@@ -33,52 +36,39 @@ export class ApiError extends Error {
   }
 }
 
-export function login(email: string, password: string) {
-  return request<LoginResponse>('/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+export const api = create({
+  timeout: REQUEST_TIMEOUT_MS,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+api.interceptors.request.use((config) => {
+  config.baseURL = getApiUrl();
+  return config;
+});
+
+api.interceptors.response.use(undefined, (error: unknown) => {
+  throw toApiError(error);
+});
+
+export async function login(email: string, password: string) {
+  const { data } = await api.post<LoginResponse>('/auth/login', { email, password });
+  return data;
+}
+
+export async function getCurrentUser(token: string) {
+  const { data } = await api.get<User>('/users/me', {
+    headers: { Authorization: `Bearer ${token}` },
   });
+  return data;
 }
 
-export function getCurrentUser(token: string) {
-  return request<User>('/users/me', { headers: { Authorization: `Bearer ${token}` } });
-}
+function toApiError(error: unknown) {
+  if (error instanceof ApiError) return error;
+  if (!isAxiosError(error)) return new ApiError(GENERIC_MESSAGE, null);
+  if (!error.response) return new ApiError(UNREACHABLE_MESSAGE, null);
 
-async function request<T>(path: string, init: RequestInit): Promise<T> {
-  // Expo only inlines this variable when it is written out in full.
-  const baseUrl = process.env.EXPO_PUBLIC_API_URL;
-  if (!baseUrl) {
-    throw new ApiError(MISSING_URL_MESSAGE, null);
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  try {
-    let response: Response;
-    try {
-      response = await fetch(`${baseUrl}${path}`, { ...init, signal: controller.signal });
-    } catch {
-      throw new ApiError(UNREACHABLE_MESSAGE, null);
-    }
-
-    let body: unknown;
-    try {
-      body = await response.json();
-    } catch {
-      throw controller.signal.aborted
-        ? new ApiError(UNREACHABLE_MESSAGE, null)
-        : new ApiError(GENERIC_MESSAGE, response.status);
-    }
-
-    if (!response.ok) {
-      throw new ApiError(getErrorMessage(response.status, body), response.status);
-    }
-    return body as T;
-  } finally {
-    clearTimeout(timer);
-  }
+  const { status, data } = error.response;
+  return new ApiError(getErrorMessage(status, data), status);
 }
 
 function getErrorMessage(status: number, body: unknown) {

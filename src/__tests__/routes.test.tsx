@@ -7,6 +7,7 @@ jest.mock('@/lib/api', () => ({
   ...jest.requireActual('@/lib/api'),
   login: jest.fn(),
   getCurrentUser: jest.fn(),
+  getProducts: jest.fn(async () => []),
 }));
 // The splash animation covers the app and plays no part in routing.
 jest.mock('@/components/animated-icon', () => ({ AnimatedSplashOverlay: () => null }));
@@ -53,8 +54,7 @@ it('shows name and role after login, with no way back to the form', async () => 
 
   await submitLogin();
 
-  expect(await screen.findByText('Admin User')).toBeOnTheScreen();
-  expect(screen.getByText('Role: admin')).toBeOnTheScreen();
+  expect(await screen.findByText('Our Products')).toBeOnTheScreen();
   expect(screen).toHavePathname('/');
   expect(testRouter.canGoBack()).toBe(false);
 });
@@ -75,7 +75,7 @@ it('returns to an empty login form after logout', async () => {
   await screen.findByLabelText('Email');
   await submitLogin();
 
-  await fireEvent.press(await screen.findByRole('button', { name: 'Logout' }));
+  await fireEvent.press(await screen.findByTestId('Logout'));
 
   expect(await screen.findByLabelText('Email')).toHaveDisplayValue('');
   expect(screen).toHavePathname('/login');
@@ -97,7 +97,7 @@ describe('launch with a saved login', () => {
     expect(screen.queryByLabelText('Email')).toBeNull();
 
     finish(user);
-    expect(await screen.findByText('Admin User')).toBeOnTheScreen();
+    expect(await screen.findByText('Our Products')).toBeOnTheScreen();
   });
 
   it('offers Retry and Logout when the server cannot be reached', async () => {
@@ -111,14 +111,14 @@ describe('launch with a saved login', () => {
     ).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText('Admin User')).toBeOnTheScreen();
+    expect(await screen.findByText('Our Products')).toBeOnTheScreen();
   });
 
   it('goes to Login after Logout on the connection error screen', async () => {
     getCurrentUserMock.mockRejectedValueOnce(new ApiError('offline', null));
     await renderRouter('./src/app', { initialUrl: '/' });
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Logout' }));
+    await fireEvent.press(await screen.findByTestId('Logout'));
 
     expect(await screen.findByLabelText('Email')).toBeOnTheScreen();
   });

@@ -1,62 +1,110 @@
-import { StatusBar } from 'expo-status-bar';
-import { Alert, Pressable, StyleSheet, Text } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { Button } from '@/components/button';
+import { ErrorMessage } from '@/components/error-message';
+import { ProductRow } from '@/components/product-row';
+import { TextField } from '@/components/text-field';
 import { Brand, Spacing } from '@/constants/theme';
 import { useSession } from '@/context/session';
+import { getProducts, type Product } from '@/lib/api';
+import { filterProducts } from '@/lib/filter-products';
 
-export default function HomeScreen() {
-  const session = useSession();
-  if (session.status !== 'signedIn') return null;
+type Load = { status: 'loading' } | { status: 'failed' } | { status: 'loaded'; products: Product[] };
 
-  const { user, signOut } = session;
+export default function ProductsScreen() {
+  const { signOut } = useSession();
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [searchTerm, setSearchTerm] = useState('');
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetchProducts().then(setLoad);
+  }, []);
+
+  function retry() {
+    setLoad({ status: 'loading' });
+    void fetchProducts().then(setLoad);
+  }
 
   async function handleLogout() {
+    setLogoutError(null);
     try {
       await signOut();
-    } catch {
-      Alert.alert("Couldn't log out", 'Please try again.');
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "Couldn't log out. Please try again.");
     }
   }
 
   return (
-    <ThemedView style={styles.fill}>
-      <StatusBar style="auto" />
-      <SafeAreaView style={styles.content}>
-        <ThemedText accessibilityRole="header" type="subtitle" style={styles.centered}>
-          {user.first_name} {user.last_name}
-        </ThemedText>
-        <ThemedText themeColor="textSecondary">Role: {user.role}</ThemedText>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void handleLogout()}
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
-          <Text style={styles.buttonText}>Logout</Text>
-        </Pressable>
-      </SafeAreaView>
-    </ThemedView>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Our Products
+        </Text>
+        <Button label="Logout" onPress={() => void handleLogout()} variant="secondary" />
+      </View>
+      {logoutError && <ErrorMessage banner message={logoutError} style={styles.spaced} />}
+
+      <View style={styles.spaced}>
+        <TextField
+          autoCapitalize="none"
+          autoCorrect={false}
+          label="Search"
+          onChangeText={setSearchTerm}
+          placeholder="Search products..."
+          returnKeyType="search"
+          value={searchTerm}
+        />
+      </View>
+
+      {load.status === 'loading' && <Text style={styles.message}>Loading products...</Text>}
+
+      {load.status === 'failed' && (
+        <View style={styles.spaced}>
+          <ErrorMessage banner message="Failed to load products" />
+          <Button label="Retry" onPress={retry} />
+        </View>
+      )}
+
+      {load.status === 'loaded' && (
+        <FlatList
+          contentContainerStyle={styles.list}
+          data={filterProducts(load.products, searchTerm)}
+          keyboardShouldPersistTaps="handled"
+          keyExtractor={(product) => String(product.id)}
+          ListEmptyComponent={<Text style={styles.message}>No products found</Text>}
+          renderItem={({ item }) => (
+            <ProductRow product={item} onPress={() => router.push(`/products/${item.id}`)} />
+          )}
+        />
+      )}
+    </SafeAreaView>
   );
 }
 
+async function fetchProducts(): Promise<Load> {
+  try {
+    return { status: 'loaded', products: await getProducts() };
+  } catch {
+    return { status: 'failed' };
+  }
+}
+
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: {
-    flex: 1,
+  screen: { flex: 1, backgroundColor: Brand.screen },
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    padding: Spacing.four,
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
   },
-  centered: { textAlign: 'center' },
-  button: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.two,
-    backgroundColor: Brand.button,
-  },
-  buttonPressed: { opacity: 0.6 },
-  buttonText: { fontSize: 16, fontWeight: 500, color: '#ffffff' },
+  title: { flexShrink: 1, fontSize: 24, fontWeight: 700, color: Brand.heading },
+  spaced: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
+  list: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.four },
+  message: { padding: Spacing.four, fontSize: 16, textAlign: 'center', color: Brand.muted },
 });

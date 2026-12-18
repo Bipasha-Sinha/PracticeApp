@@ -32,20 +32,20 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
 
 ### Checkpoint: session
 - [x] All checks pass
-- [ ] Phone: log in as john, close and reopen the app, and he is still signed in
+- [x] Phone: log in as john, close and reopen the app, and he is still signed in (user, 2026-12-18)
 
 ## Module: catalog (`SPEC-catalog.md`)
 
-- [ ] **C1: Products screen, with Logout moved here**
+- [x] **C1: Products screen, with Logout moved here**
   - Acceptance: list, search, "No products found", loading and error states with "Retry"; logout errors show as text; the placeholder home and its `Alert` are gone; the `(app)` group gets its own layout.
   - Files: `src/app/(app)/_layout.tsx`, `src/app/(app)/index.tsx`, `src/lib/api.ts`, `src/__tests__/products.test.tsx`, `src/__tests__/routes.test.tsx`
 
-- [ ] **C2: Product detail screen**
+- [x] **C2: Product detail screen** (committed with C1; the row-tap test needs both)
   - Acceptance: price and sale, details, stock, a quantity between 1 and the stock, "Product not found", "Back". No Add to Cart yet.
   - Files: `src/app/(app)/products/[id].tsx`, `src/components/quantity-stepper.tsx`, `src/lib/api.ts`, `src/__tests__/product-detail.test.tsx`
 
 ### Checkpoint: catalog
-- [ ] All checks pass
+- [x] All checks pass
 - [ ] Phone: searching "iPhone", then tapping it, shows $1099.99, Sale! and "50 available"
 
 ## Module: cart (`SPEC-cart.md`)

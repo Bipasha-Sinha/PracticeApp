@@ -19,6 +19,19 @@ export type User = {
   role: UserRole;
 };
 
+export type Product = {
+  id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  sale_price: number | null;
+  stock_quantity: number;
+  brand: string | null;
+  category: string | null;
+  sku: string | null;
+  thumbnail: string | null;
+};
+
 export type LoginResponse = {
   access_token: string;
   refresh_token: string;
@@ -104,6 +117,17 @@ export async function login(email: string, password: string) {
 
 export async function getCurrentUser() {
   const { data } = await api.get<User>('/users/me');
+  return data;
+}
+
+/** The first page of products, with the web app's default paging. */
+export async function getProducts() {
+  const { data } = await api.get<{ products: Product[] }>('/products');
+  return data.products;
+}
+
+export async function getProduct(id: number) {
+  const { data } = await api.get<Product>(`/products/${id}`);
   return data;
 }
 

@@ -55,6 +55,10 @@
     "moduleNameMapper": {
       "\\.css$": "<rootDir>/jest/css-stub.js",
       "^expo-secure-store$": "<rootDir>/jest/secure-store.js"
-    }
+    },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/fixtures/"
+    ]
   }
 }

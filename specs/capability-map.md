@@ -1,6 +1,6 @@
 # Capability Map: TestNeo Ecom Customer App (Android)
 
-**Status**: Proposed 2026-12-18, awaiting approval
+**Status**: Approved 2026-12-18
 **Source**: Intern brief, "ecom customer mobile app (Android) for TestNeo mobile automation demo"
 
 **Goal now**: build the app's screens so that, on an Android phone, a user can log in as john, search for a product, add it to the cart, check out with Cash on Delivery and see "Order Placed Successfully!".

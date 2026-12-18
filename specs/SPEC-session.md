@@ -1,6 +1,6 @@
 # Spec Delta: Session for the customer app
 
-**Status**: Proposed 2026-12-18
+**Status**: Approved 2026-12-18
 **Module**: `session` (see `capability-map.md`)
 **Changes**: `specs/001-login-screen/spec.md`, built through Task 5. Everything not listed here stays as that spec says.
 

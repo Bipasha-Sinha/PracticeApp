@@ -1,6 +1,6 @@
 # Spec: Catalog — V1
 
-**Status**: Proposed 2026-12-18
+**Status**: Approved 2026-12-18
 **Module**: `catalog` (see `capability-map.md`). Shared rules, stack, commands and boundaries are in the map.
 **Copies**: `frontend/src/pages/Products.jsx` and `ProductDetail.jsx`
 

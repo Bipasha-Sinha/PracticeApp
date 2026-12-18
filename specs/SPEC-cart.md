@@ -1,6 +1,6 @@
 # Spec: Cart — V1
 
-**Status**: Proposed 2026-12-18
+**Status**: Approved 2026-12-18
 **Module**: `cart` (see `capability-map.md`)
 **Copies**: `frontend/src/context/CartContext.jsx`, `pages/Cart.jsx` and the "Add to Cart" part of `ProductDetail.jsx`
 

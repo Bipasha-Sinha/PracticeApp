@@ -1,72 +1,85 @@
-# Tasks: TestNeo Mobile Login Screen — V1
+# Tasks: TestNeo Ecom Customer App (Android)
 
-Plan: `tasks/plan.md`. Spec: `specs/001-login-screen/spec.md`.
+Plan: `tasks/plan.md`. Specs: `specs/`.
 
-Every task also needs `npx expo lint`, `npx tsc --noEmit` and `npx jest` to pass, followed by a commit.
+**Every task**:
+- Write the tests first.
+- `npx expo lint`, `npx tsc --noEmit` and `npx jest` pass.
+- Commit at the end.
+- Each control has matching visible text, `testID` and `accessibilityLabel`.
 
-## Phase 1: Foundation
+## Done (first plan, 2026-12-16)
 
-- [x] **Task 1: Set up tests and linting**
-  - Acceptance: lint, typecheck and Jest each run and pass; `@/` imports resolve in tests.
-  - Verify: run all three commands; one small test of an existing component passes.
-  - Depends on: none
-  - Files: `package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.js`, `src/__tests__/themed-text.test.tsx`
+- [x] Login Tasks 1-5: Jest and ESLint, API client, session, login form, login and home routes
 
-- [x] **Task 2: Build the API client**
-  - Acceptance: `login` and `getCurrentUser` handle every row of the spec's API table; requests time out within 15 seconds; a missing `EXPO_PUBLIC_API_URL` gives a clear error.
-  - Verify: unit tests with mocked `fetch` for 200, 401, 422, 500, no response and timeout.
-  - Depends on: 1
-  - Files: `src/lib/api.ts`, `src/__tests__/api.test.ts`, `.env.example`
+## Module: session (`SPEC-session.md`)
 
-### Checkpoint A
-- [x] All checks pass
+- [ ] **S1: Switch the API client to axios**
+  - Acceptance: the API URL comes only from `src/config.ts`; all existing API tests pass on axios; the error messages and 15-second timeout are unchanged.
+  - Files: `package.json`, `src/config.ts`, `src/lib/api.ts`, `src/__tests__/api.test.ts`, `.env.example`
 
-## Phase 2: Sign in
+- [ ] **S2: Store both tokens and refresh on 401**
+  - Acceptance: a 401 triggers one `POST /auth/refresh?refresh_token=` and a single retry; a failed refresh deletes both tokens and signs out; the refresh call itself is never retried.
+  - Files: `src/lib/api.ts`, `src/lib/token-storage.ts`, `src/context/session.tsx`, `src/__tests__/api.test.ts`, `src/__tests__/session.test.tsx`
 
-- [x] **Task 3: Add session sign-in and logout**
-  - Acceptance: signing in trims the email and saves only the access token; logging out deletes it; a storage failure during sign-in shows an error.
-  - Verify: tests with mocked secure storage and API.
-  - Depends on: 2
-  - Files: `package.json`, `package-lock.json`, `src/lib/token-storage.ts`, `src/context/session.tsx`, `src/__tests__/session.test.tsx`
-
-- [x] **Task 4: Build the login form**
-  - Acceptance: text, colours, keyboard and autofill behaviour match FR-001 to FR-007; invalid input shows a message by the field and sends nothing; while submitting, the button reads "Logging in..." and a second tap does nothing.
-  - Verify: component tests, including accessibility labels and the error announcement.
-  - Depends on: 1, 2
-  - Files: `src/components/login-form.tsx`, `src/constants/theme.ts`, `src/__tests__/login-form.test.tsx`
-
-- [ ] **Task 5: Connect the login and home screens** (built and tested; phone check pending)
-  - Acceptance: signed-out users see only login; a successful login shows name and role; Logout returns to login. The shopping list counter and Explore screens are removed.
-  - Verify: route tests; sign in on a phone with a demo account.
-  - Depends on: 3, 4
-  - Files: `package.json` (gradient), `src/app/_layout.tsx`, `src/app/login.tsx`, `src/app/(app)/index.tsx`, `src/__tests__/routes.test.tsx`; delete `src/app/index.tsx`, `src/app/explore.tsx` and the unused tab bar (`app-tabs.tsx`, `app-tabs.web.tsx`)
-
-### Checkpoint B
-- [x] All checks pass
-- [ ] Login, wrong password and logout work on a phone against the local backend
-- [ ] User reviews the screens before Phase 3
-
-## Phase 3: Stay signed in and finish
-
-- [ ] **Task 6: Restore the session at launch**
-  - Acceptance: a valid token opens home with no login flash; a 401 deletes the token and shows login; an unreachable backend keeps the token and offers Retry and Logout.
-  - Verify: tests for all three cases and for a storage read failure; restart the app on a phone.
-  - Depends on: 5
+- [ ] **S3: Restore the session at launch**
+  - Acceptance: a valid token opens the app with no login flash; a rejected token shows Login; an unreachable server shows the message with "Retry" and "Logout".
   - Files: `src/context/session.tsx`, `src/app/_layout.tsx`, `src/components/connection-error.tsx`, `src/__tests__/session.test.tsx`, `src/__tests__/routes.test.tsx`
 
-- [ ] **Task 7: Remove starter components left unused**
-  - Acceptance: no component remains that only the removed tabs, counter or Explore screens used; nothing else is deleted.
-  - Verify: search for imports before each deletion; all checks pass.
-  - Depends on: 6
-  - Files: likely `hint-row.tsx`, `web-badge.tsx`, `external-link.tsx` and `ui/collapsible.tsx` in `src/components/` (deletions only)
+- [ ] **S4: Add shared Button and TextField, and use them on Login**
+  - Acceptance: the login controls match the spec's test ID table; the toggle reads "Show password" / "Hide password"; login tests pass.
+  - Files: `src/components/button.tsx`, `src/components/text-field.tsx`, `src/components/login-form.tsx`, `src/__tests__/login-form.test.tsx`
 
-- [ ] **Task 8: Verify against the spec on devices**
-  - Acceptance: every acceptance scenario and edge case has a recorded result on iOS and Android, or is marked unverified; all three demo roles can sign in; VoiceOver or TalkBack can complete sign-in.
-  - Verify: follow the spec line by line and record the results.
-  - Depends on: 7
-  - Files: `specs/001-login-screen/verification.md`
+### Checkpoint: session
+- [ ] All checks pass
+- [ ] Phone: log in as john, close and reopen the app, and he is still signed in
 
-### Checkpoint C
-- [ ] Success criteria SC-001 to SC-005 are met, or gaps are reported
-- [ ] `testneo-ecommerce-demo` has no code changes
+## Module: catalog (`SPEC-catalog.md`)
+
+- [ ] **C1: Products screen, with Logout moved here**
+  - Acceptance: list, search, "No products found", loading and error states with "Retry"; logout errors show as text; the placeholder home and its `Alert` are gone; the `(app)` group gets its own layout.
+  - Files: `src/app/(app)/_layout.tsx`, `src/app/(app)/index.tsx`, `src/lib/api.ts`, `src/__tests__/products.test.tsx`, `src/__tests__/routes.test.tsx`
+
+- [ ] **C2: Product detail screen**
+  - Acceptance: price and sale, details, stock, a quantity between 1 and the stock, "Product not found", "Back". No Add to Cart yet.
+  - Files: `src/app/(app)/products/[id].tsx`, `src/components/quantity-stepper.tsx`, `src/lib/api.ts`, `src/__tests__/product-detail.test.tsx`
+
+### Checkpoint: catalog
+- [ ] All checks pass
+- [ ] Phone: searching "iPhone", then tapping it, shows $1099.99, Sale! and "50 available"
+
+## Module: cart (`SPEC-cart.md`)
+
+- [ ] **K1: Cart state and Add to Cart**
+  - Acceptance: the cart loads after login and clears on logout; "Product added to cart!" and "Failed to add product to cart" show on screen.
+  - Files: `src/context/cart.tsx`, `src/lib/api.ts`, `src/app/(app)/_layout.tsx`, `src/app/(app)/products/[id].tsx`, `src/__tests__/cart.test.tsx`
+
+- [ ] **K2: Cart screen and Cart button**
+  - Acceptance: items show sale prices; "-", "+" and "Remove" work, with errors shown on screen; summary; empty state; "Proceed to Checkout" and "Continue Shopping".
+  - Files: `src/app/(app)/cart.tsx`, `src/components/cart-item.tsx`, `src/app/(app)/index.tsx`, `src/__tests__/cart-screen.test.tsx`
+
+### Checkpoint: cart
+- [ ] All checks pass
+- [ ] Phone: add a product, see it in the cart, and remove it. "+" shows the expected backend error, and the new quantity appears after reopening the cart.
+
+## Module: checkout (`SPEC-checkout.md`)
+
+- [ ] **H1: Checkout form, Place Order and Order success**
+  - Acceptance: required fields are checked; both payment options are offered; the order body matches the web's; `DELETE /cart` follows; Order success can't go back to Checkout.
+  - Files: `src/app/(app)/checkout.tsx`, `src/app/(app)/order-success/[id].tsx`, `src/lib/api.ts`, `src/__tests__/checkout.test.tsx`
+
+- [ ] **H2: Coupon**
+  - Acceptance: SAVE10 on $150 shows "Coupon applied: -$15.00"; NOPE shows "Coupon not found"; an applied code is sent with the order.
+  - Files: `src/app/(app)/checkout.tsx`, `src/lib/api.ts`, `src/__tests__/checkout.test.tsx`
+
+- [ ] **H3: Remove unused starter code and test the full journey**
+  - Acceptance:
+    - Unused starter components are deleted, checking imports before each deletion.
+    - A route test runs login → search → detail → Add to Cart → Cart → Checkout with Cash on Delivery → "Order Placed Successfully!", against mocked APIs.
+  - Files: deletions in `src/components/`, `src/__tests__/journey.test.tsx`
+
+### Checkpoint: complete
+- [ ] All checks pass
+- [ ] Phone: run the full journey as john, after emptying his cart
+- [ ] No changes in `testneo-ecommerce-demo`
 - [ ] User gives final approval

@@ -1,6 +1,6 @@
 # Spec: Checkout — V1
 
-**Status**: Proposed 2026-12-18
+**Status**: Approved 2026-12-18
 **Module**: `checkout` (see `capability-map.md`)
 **Copies**: `frontend/src/pages/Checkout.jsx` and `OrderSuccess.jsx`. The coupon comes from the brief; the web checkout has none.
 

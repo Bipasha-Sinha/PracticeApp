@@ -59,7 +59,7 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
   - Files: `src/app/(app)/cart.tsx`, `src/components/cart-item.tsx`, `src/app/(app)/index.tsx`, `src/__tests__/cart-screen.test.tsx`
 
 ### Checkpoint: cart
-- [ ] All checks pass
+- [x] All checks pass
 - [ ] Phone: add a product, see it in the cart, and remove it. "+" shows the expected backend error, and the new quantity appears after reopening the cart.
 
 ## Module: checkout (`SPEC-checkout.md`)
@@ -72,14 +72,14 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
   - Acceptance: SAVE10 on $150 shows "Coupon applied: -$15.00"; NOPE shows "Coupon not found"; an applied code is sent with the order.
   - Files: `src/app/(app)/checkout.tsx`, `src/lib/api.ts`, `src/__tests__/checkout.test.tsx`
 
-- [ ] **H3: Remove unused starter code and test the full journey**
+- [x] **H3: Remove unused starter code and test the full journey**
   - Acceptance:
     - Unused starter components are deleted, checking imports before each deletion.
     - A route test runs login → search → detail → Add to Cart → Cart → Checkout with Cash on Delivery → "Order Placed Successfully!", against mocked APIs.
   - Files: deletions in `src/components/`, `src/__tests__/journey.test.tsx`
 
 ### Checkpoint: complete
-- [ ] All checks pass
+- [x] All checks pass
 - [ ] Phone: run the full journey as john, after emptying his cart
 - [ ] No changes in `testneo-ecommerce-demo`
 - [ ] User gives final approval

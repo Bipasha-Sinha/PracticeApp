@@ -48,7 +48,7 @@ npx expo install <package> # the only way to add packages
 ## Out of Scope (Deferred)
 
 - **Emulator, Appium and test harness**: deferred by the user on 2026-12-18.
-- **APK and README handover**: needs the Android SDK or an EAS account.
+- ~~**APK and README handover**~~: done in `SPEC-apk-handover.md` (2026-12-21), built locally with the Android command-line tools.
 - **Running TestNeo against the app**: needs the harness, and confirmation from the TestNeo team that mobile execution works.
 - Register, wishlist, reviews, the admin portal, order history, iOS and the browser version.
 - **Clear Cart button and the quantity-error workaround**: declined; brief only.

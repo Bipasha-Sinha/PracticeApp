@@ -83,3 +83,10 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
 - [x] Phone: run the full journey as john, after emptying his cart (done on the Android emulator with the debug APK; user, 2026-12-21)
 - [ ] No changes in `testneo-ecommerce-demo`
 - [ ] User gives final approval
+
+## Delta: APK handover (`SPEC-apk-handover.md`)
+
+- [x] **A1: Standalone release APK and README**
+  - Acceptance: the release APK runs without Expo; the API address is `http://10.0.2.2:9000`; plain HTTP allowed; app ID `com.testneo.ecommerce.demo`; one-page README.
+  - Verified 2026-12-21: release APK on the `pixel` emulator with no routes to Expo; full journey to "Order Placed Successfully!" driven by `resource-id`s; signed with the Android debug key.
+  - Files: `app.json`, `package.json`, `package-lock.json`, `README.md`

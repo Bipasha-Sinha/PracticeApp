@@ -1,56 +1,54 @@
-# Welcome to your Expo app 👋
+# TestNeo Ecom — Android customer app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A small Android app for the TestNeo ecom demo store, built so TestNeo can drive it with plain-English steps. A customer can log in, search products, add them to the cart, check out and see **"Order Placed Successfully!"**. Every button and field has visible text, and a matching `testID` / accessibility label (an Android `resource-id`).
 
-## Get started
+App ID: `com.testneo.ecommerce.demo` · Backend: the existing FastAPI server, port 9000 · Demo account: **`john@test.com` / `john123`**
 
-1. Install dependencies
+## Install the APK
 
-   ```bash
-   npm install
-   ```
+You'll receive `app-release.apk`. It runs on its own: no Expo server or project checkout is needed.
 
-2. Start the app
+1. Start the backend on the computer that runs the emulator: `cd testneo-ecommerce-demo && ./start_backend.sh`.
+2. Start an Android emulator (Android 9 or newer), then install the app with **either**:
+   - `adb install -r app-release.apk`, or
+   - drag `app-release.apk` onto the emulator window.
+3. Open **PracticeApp** in the emulator and log in as john.
 
-   ```bash
-   npx expo start
-   ```
+## API URL setting
 
-In the output, you'll find options to open the app in a
+The app talks to **`http://10.0.2.2:9000`**, the Android emulator's address for the computer it runs on. The address is fixed into the APK when it is built, so **changing it means rebuilding**.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- It is set in exactly one place, `src/config.ts`, which reads `EXPO_PUBLIC_API_URL` and falls back to `http://10.0.2.2:9000`.
+- For a phone on the same Wi-Fi, use the computer's network address instead, for example `http://192.168.1.20:9000`.
+- Plain `http://` is allowed on purpose (`usesCleartextTraffic` in `app.json`), because the demo backend has no HTTPS.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Build the APK
 
-## Get a fresh project
-
-When you're ready, run:
+Needs: Node, Java 17 (Zulu 17), and the Android SDK command-line tools, with `JAVA_HOME` and `ANDROID_HOME` set. Android Studio isn't required.
 
 ```bash
-npm run reset-project
+npm install
+npx expo prebuild -p android --clean        # generates android/ (never edit it by hand)
+cd android
+EXPO_PUBLIC_API_URL=http://10.0.2.2:9000 ./gradlew assembleRelease --no-daemon
+# APK: android/app/build/outputs/apk/release/app-release.apk
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+The first build downloads its tools and takes 15–30 minutes. Later builds take a few minutes. The APK is signed with the Android debug key: fine for emulators, not for the Play Store.
 
-### Other setup steps
+## Develop
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx expo start      # Expo Go on a phone, or press "a" for a running emulator
+npx expo lint && npx tsc --noEmit && npx jest
+```
 
-## Learn more
+For a phone, put `EXPO_PUBLIC_API_URL=http://<your computer's address>:9000` in `.env.local` (see `.env.example`). Specs and the task list are in `specs/` and `tasks/`.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Known backend issues
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+These come from the backend, which this app must not change:
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Each backend restart adds up to 3 products to every user's cart.** Orders over $10,000 are rejected, so empty John's cart (Cart → Remove) before checking out.
+- **Tapping "+" or "-" in the Cart shows an error, but the new quantity is saved.** It appears when the cart is reopened.
+- **The order total is higher than Checkout shows.** The backend adds 10% tax, plus $5 shipping on orders under $50.

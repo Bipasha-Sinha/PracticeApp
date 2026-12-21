@@ -82,7 +82,7 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
 - [x] All checks pass
 - [x] Phone: run the full journey as john, after emptying his cart (done on the Android emulator with the debug APK; user, 2026-12-21)
 - [ ] No changes in `testneo-ecommerce-demo`
-- [ ] User gives final approval
+- [x] User gives final approval (user, 2026-12-21)
 
 ## Delta: APK handover (`SPEC-apk-handover.md`)
 

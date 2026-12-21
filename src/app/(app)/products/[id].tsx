@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { ErrorMessage } from '@/components/error-message';
 import { QuantityStepper } from '@/components/quantity-stepper';
 import { Brand, Spacing } from '@/constants/theme';
+import { useCart } from '@/context/cart';
 import { ApiError, getProduct, type Product } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 
@@ -67,8 +68,27 @@ type ProductDetailsProps = {
   onQuantityChange: (quantity: number) => void;
 };
 
+type AddResult = { ok: true } | { ok: false };
+
 function ProductDetails({ product, quantity, onQuantityChange }: ProductDetailsProps) {
   const inStock = product.stock_quantity > 0;
+  const { addToCart } = useCart();
+  const [adding, setAdding] = useState(false);
+  const [result, setResult] = useState<AddResult | null>(null);
+
+  // The web app shows these two messages in alerts; here they stay on screen.
+  async function handleAddToCart() {
+    setAdding(true);
+    setResult(null);
+    try {
+      await addToCart(product.id, quantity);
+      setResult({ ok: true });
+    } catch {
+      setResult({ ok: false });
+    } finally {
+      setAdding(false);
+    }
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -107,7 +127,20 @@ function ProductDetails({ product, quantity, onQuantityChange }: ProductDetailsP
       </View>
 
       {inStock ? (
-        <QuantityStepper value={quantity} max={product.stock_quantity} onChange={onQuantityChange} />
+        <>
+          <QuantityStepper value={quantity} max={product.stock_quantity} onChange={onQuantityChange} />
+          <Button
+            disabled={adding}
+            label="Add to Cart"
+            onPress={() => void handleAddToCart()}
+          />
+          {result?.ok === true && (
+            <Text accessibilityLiveRegion="polite" style={styles.added}>
+              Product added to cart!
+            </Text>
+          )}
+          {result?.ok === false && <ErrorMessage banner message="Failed to add product to cart" />}
+        </>
       ) : (
         <Button disabled label="Out of Stock" onPress={() => {}} />
       )}
@@ -161,5 +194,6 @@ const styles = StyleSheet.create({
   body: { fontSize: 15, lineHeight: 22, color: Brand.label },
   detailLabel: { fontWeight: 600 },
   inStock: { color: '#15803d' },
+  added: { fontSize: 16, fontWeight: 600, textAlign: 'center', color: '#15803d' },
   outOfStock: { color: Brand.error },
 });

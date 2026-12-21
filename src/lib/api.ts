@@ -32,6 +32,21 @@ export type Product = {
   thumbnail: string | null;
 };
 
+/** A cart line. The backend embeds the product, or null if it was deleted. */
+export type CartItem = {
+  id: number;
+  product_id: number;
+  quantity: number;
+  product: Product | null;
+};
+
+export type Cart = {
+  items: CartItem[];
+  total_items: number;
+  total_amount: number;
+  item_count: number;
+};
+
 export type LoginResponse = {
   access_token: string;
   refresh_token: string;
@@ -129,6 +144,15 @@ export async function getProducts() {
 export async function getProduct(id: number) {
   const { data } = await api.get<Product>(`/products/${id}`);
   return data;
+}
+
+export async function getCart() {
+  const { data } = await api.get<Cart>('/cart');
+  return data;
+}
+
+export async function addToCart(productId: number, quantity: number) {
+  await api.post('/cart', { product_id: productId, quantity });
 }
 
 function toApiError(error: unknown) {

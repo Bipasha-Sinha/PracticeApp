@@ -50,7 +50,7 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
 
 ## Module: cart (`SPEC-cart.md`)
 
-- [ ] **K1: Cart state and Add to Cart**
+- [x] **K1: Cart state and Add to Cart**
   - Acceptance: the cart loads after login and clears on logout; "Product added to cart!" and "Failed to add product to cart" show on screen.
   - Files: `src/context/cart.tsx`, `src/lib/api.ts`, `src/app/(app)/_layout.tsx`, `src/app/(app)/products/[id].tsx`, `src/__tests__/cart.test.tsx`
 

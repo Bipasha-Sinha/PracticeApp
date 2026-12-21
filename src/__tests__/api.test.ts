@@ -1,7 +1,15 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import { getApiUrl } from '@/config';
-import { api, getCurrentUser, login, onSessionExpired, REQUEST_TIMEOUT_MS } from '@/lib/api';
+import {
+  addToCart,
+  api,
+  getCart,
+  getCurrentUser,
+  login,
+  onSessionExpired,
+  REQUEST_TIMEOUT_MS,
+} from '@/lib/api';
 import { loadTokens, resetTokenCache, saveTokens } from '@/lib/token-storage';
 
 const secureStore = jest.requireActual('expo-secure-store');
@@ -139,6 +147,28 @@ describe('getCurrentUser', () => {
 
     expect(lastRequest().url).toBe('/users/me');
     expect(lastRequest().headers.Authorization).toBe('Bearer abc');
+  });
+});
+
+describe('cart', () => {
+  it('gets the cart', async () => {
+    const cart = { items: [], total_items: 0, total_amount: 0, item_count: 0 };
+    respond(200, cart);
+
+    await expect(getCart()).resolves.toEqual(cart);
+
+    expect(lastRequest().method).toBe('get');
+    expect(lastRequest().url).toBe('/cart');
+  });
+
+  it('adds a product with the web app\'s body', async () => {
+    respond(201, {});
+
+    await addToCart(1, 2);
+
+    expect(lastRequest().method).toBe('post');
+    expect(lastRequest().url).toBe('/cart');
+    expect(JSON.parse(lastRequest().data)).toEqual({ product_id: 1, quantity: 2 });
   });
 });
 

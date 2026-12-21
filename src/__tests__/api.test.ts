@@ -10,6 +10,7 @@ import {
   getCurrentUser,
   removeCartItem,
   updateCartItem,
+  validateCoupon,
   login,
   onSessionExpired,
   REQUEST_TIMEOUT_MS,
@@ -226,6 +227,32 @@ describe('createOrder', () => {
     expect(lastRequest().method).toBe('post');
     expect(lastRequest().url).toBe('/orders');
     expect(JSON.parse(lastRequest().data)).toEqual(order);
+  });
+});
+
+describe('validateCoupon', () => {
+  it('sends the order amount and item count, and returns the discount', async () => {
+    respond(200, { coupon: { code: 'SAVE10' }, discount_amount: 15, is_valid: true });
+
+    await expect(validateCoupon('SAVE10', 150, 2)).resolves.toBe(15);
+
+    expect(lastRequest().method).toBe('get');
+    expect(lastRequest().url).toBe('/coupons/SAVE10');
+    expect(lastRequest().params).toEqual({ order_amount: 150, item_count: 2 });
+  });
+
+  it('escapes the code in the path', async () => {
+    respond(200, { discount_amount: 0, is_valid: true });
+
+    await validateCoupon('A/B C', 10, 1);
+
+    expect(lastRequest().url).toBe('/coupons/A%2FB%20C');
+  });
+
+  it("shows the backend's message for an unknown code", async () => {
+    respond(404, { detail: 'Coupon not found' });
+
+    await expect(validateCoupon('NOPE', 150, 2)).rejects.toMatchObject({ status: 404, message: 'Coupon not found' });
   });
 });
 

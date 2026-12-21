@@ -183,6 +183,14 @@ export async function createOrder(order: OrderInput) {
   return data;
 }
 
+/** Checks a coupon against the order and returns its discount in dollars. */
+export async function validateCoupon(code: string, orderAmount: number, itemCount: number) {
+  const { data } = await api.get<{ discount_amount: number }>(`/coupons/${encodeURIComponent(code)}`, {
+    params: { order_amount: orderAmount, item_count: itemCount },
+  });
+  return data.discount_amount;
+}
+
 function toApiError(error: unknown) {
   if (error instanceof ApiError) return error;
   if (!isAxiosError(error)) return new ApiError(GENERIC_MESSAGE, null);

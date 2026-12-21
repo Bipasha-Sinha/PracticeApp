@@ -8,7 +8,7 @@ import { ErrorMessage } from '@/components/error-message';
 import { TextField } from '@/components/text-field';
 import { Brand, Spacing } from '@/constants/theme';
 import { useCart } from '@/context/cart';
-import { createOrder, type OrderInput } from '@/lib/api';
+import { createOrder, validateCoupon, type OrderInput } from '@/lib/api';
 import { formatAmount } from '@/lib/format';
 
 const REQUIRED = 'This field is required';
@@ -44,6 +44,12 @@ const PAYMENT_OPTIONS = [
 
 type PaymentMethod = OrderInput['payment_method'];
 
+type CouponState =
+  | { status: 'none' }
+  | { status: 'applying' }
+  | { status: 'applied'; code: string; discount: number }
+  | { status: 'failed'; message: string };
+
 export default function CheckoutScreen() {
   const { cart, loading, clearCart } = useCart();
   const [shipping, setShipping] = useState<Shipping>(EMPTY_SHIPPING);
@@ -51,6 +57,29 @@ export default function CheckoutScreen() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('credit_card');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [coupon, setCoupon] = useState<CouponState>({ status: 'none' });
+
+  // Editing the code drops an applied coupon, so the order only sends a code the backend accepted.
+  function changeCouponCode(value: string) {
+    setCouponCode(value);
+    setCoupon({ status: 'none' });
+  }
+
+  async function applyCoupon() {
+    if (!cart) return;
+    const code = couponCode.trim();
+    setCoupon({ status: 'applying' });
+    try {
+      const discount = await validateCoupon(code, cart.total_amount, cart.total_items);
+      setCoupon({ status: 'applied', code, discount });
+    } catch (failure) {
+      setCoupon({
+        status: 'failed',
+        message: failure instanceof Error ? failure.message : 'Something went wrong. Please try again.',
+      });
+    }
+  }
 
   function setField(key: FieldKey, value: string) {
     setShipping((current) => ({ ...current, [key]: value }));
@@ -94,6 +123,7 @@ export default function CheckoutScreen() {
         country: 'US',
       },
       customer_notes: '',
+      ...(coupon.status === 'applied' && { coupon_code: coupon.code }),
     };
 
     let orderId: number;
@@ -167,6 +197,29 @@ export default function CheckoutScreen() {
               selected={paymentMethod === option.value}
             />
           ))}
+        </View>
+
+        <View style={styles.card}>
+          <TextField
+            autoCapitalize="characters"
+            autoCorrect={false}
+            label="Coupon Code"
+            onChangeText={changeCouponCode}
+            placeholder="Enter coupon code"
+            value={couponCode}
+          />
+          <Button
+            disabled={couponCode.trim() === '' || coupon.status === 'applying'}
+            label="Apply Coupon"
+            onPress={() => void applyCoupon()}
+            variant="secondary"
+          />
+          {coupon.status === 'applied' && (
+            <Text accessibilityLiveRegion="polite" style={styles.couponApplied}>
+              {`Coupon applied: -${formatAmount(coupon.discount)}`}
+            </Text>
+          )}
+          {coupon.status === 'failed' && <ErrorMessage message={coupon.message} />}
         </View>
 
         <View style={styles.card}>
@@ -264,5 +317,6 @@ const styles = StyleSheet.create({
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: Brand.border },
   radioSelected: { borderWidth: 6, borderColor: Brand.button },
   optionText: { flex: 1, gap: Spacing.half },
+  couponApplied: { fontSize: 15, fontWeight: 600, color: '#15803d' },
   optionLabel: { fontSize: 16, fontWeight: 600, color: Brand.heading },
 });

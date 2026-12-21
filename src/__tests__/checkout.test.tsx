@@ -7,6 +7,7 @@ import {
   getCart,
   getCurrentUser,
   getProducts,
+  validateCoupon,
   type Cart,
   type CartItem,
 } from '@/lib/api';
@@ -21,6 +22,7 @@ jest.mock('@/lib/api', () => ({
   getCart: jest.fn(),
   createOrder: jest.fn(),
   clearCart: jest.fn(),
+  validateCoupon: jest.fn(),
 }));
 jest.mock('@/components/animated-icon', () => ({ AnimatedSplashOverlay: () => null }));
 
@@ -28,6 +30,7 @@ const secureStore = jest.requireActual('expo-secure-store');
 const getCartMock = jest.mocked(getCart);
 const createOrderMock = jest.mocked(createOrder);
 const clearCartMock = jest.mocked(clearCart);
+const validateCouponMock = jest.mocked(validateCoupon);
 
 const iphoneLine: CartItem = { id: 51, product_id: iphone.id, quantity: 2, product: iphone };
 const tvLine: CartItem = { id: 52, product_id: tv.id, quantity: 1, product: tv };
@@ -44,6 +47,7 @@ beforeEach(async () => {
   getCartMock.mockReset().mockResolvedValue(cart);
   createOrderMock.mockReset().mockResolvedValue({ id: 77 });
   clearCartMock.mockReset().mockResolvedValue(undefined);
+  validateCouponMock.mockReset().mockResolvedValue(15);
   await saveTokens({ access: 'access', refresh: 'refresh' });
   resetTokenCache();
 });
@@ -235,4 +239,90 @@ it('shows the empty cart with Browse Products', async () => {
 
   await fireEvent.press(screen.getByTestId('Browse Products'));
   expect(await screen.findByText('Our Products')).toBeOnTheScreen();
+});
+
+describe('Coupon', () => {
+  const cart150: Cart = { items: [tvLine], total_items: 1, total_amount: 150, item_count: 1 };
+
+  beforeEach(() => {
+    getCartMock.mockResolvedValue(cart150);
+  });
+
+  it('applies SAVE10 to a $150 subtotal', async () => {
+    await openCheckout();
+    expect(screen.getByText('Coupon Code')).toBeOnTheScreen();
+    const field = screen.getByTestId('Coupon Code');
+    expect(field).toBe(screen.getByLabelText('Coupon Code'));
+    expect(field.props.placeholder).toBe('Enter coupon code');
+
+    await fireEvent.changeText(field, ' SAVE10 ');
+    await fireEvent.press(screen.getByTestId('Apply Coupon'));
+
+    expect(await screen.findByText('Coupon applied: -$15.00')).toBeOnTheScreen();
+    expect(validateCouponMock).toHaveBeenCalledWith('SAVE10', 150, 1);
+  });
+
+  it("shows the backend's message for an unknown code", async () => {
+    validateCouponMock.mockRejectedValue(new ApiError('Coupon not found', 404));
+    await openCheckout();
+
+    await fireEvent.changeText(screen.getByTestId('Coupon Code'), 'NOPE');
+    await fireEvent.press(screen.getByTestId('Apply Coupon'));
+
+    expect(await screen.findByText('Coupon not found')).toBeOnTheScreen();
+    expect(screen.queryByText(/Coupon applied/)).toBeNull();
+  });
+
+  it('keeps Apply Coupon disabled until a code is typed', async () => {
+    await openCheckout();
+
+    expect(screen.getByTestId('Apply Coupon')).toBeDisabled();
+    expect(screen.getByTestId('Apply Coupon')).toBe(screen.getByLabelText('Apply Coupon'));
+    await fireEvent.changeText(screen.getByTestId('Coupon Code'), '   ');
+    expect(screen.getByTestId('Apply Coupon')).toBeDisabled();
+    await fireEvent.changeText(screen.getByTestId('Coupon Code'), 'SAVE10');
+    expect(screen.getByTestId('Apply Coupon')).toBeEnabled();
+  });
+
+  it('sends an applied coupon with the order', async () => {
+    await openCheckout();
+    await fireEvent.changeText(screen.getByTestId('Coupon Code'), 'SAVE10');
+    await fireEvent.press(screen.getByTestId('Apply Coupon'));
+    await screen.findByText('Coupon applied: -$15.00');
+    await fillShipping();
+
+    await fireEvent.press(screen.getByTestId('Place Order'));
+
+    await screen.findByText('Order Placed Successfully!');
+    expect(createOrderMock).toHaveBeenCalledWith(expect.objectContaining({ coupon_code: 'SAVE10' }));
+  });
+
+  it('sends no coupon when none was applied, or after a failed one', async () => {
+    validateCouponMock.mockRejectedValue(new ApiError('Coupon not found', 404));
+    await openCheckout();
+    await fireEvent.changeText(screen.getByTestId('Coupon Code'), 'NOPE');
+    await fireEvent.press(screen.getByTestId('Apply Coupon'));
+    await screen.findByText('Coupon not found');
+    await fillShipping();
+
+    await fireEvent.press(screen.getByTestId('Place Order'));
+
+    await screen.findByText('Order Placed Successfully!');
+    expect(createOrderMock.mock.calls[0][0]).not.toHaveProperty('coupon_code');
+  });
+
+  it('drops the applied coupon when the code is edited', async () => {
+    await openCheckout();
+    await fireEvent.changeText(screen.getByTestId('Coupon Code'), 'SAVE10');
+    await fireEvent.press(screen.getByTestId('Apply Coupon'));
+    await screen.findByText('Coupon applied: -$15.00');
+
+    await fireEvent.changeText(screen.getByTestId('Coupon Code'), 'SAVE1');
+    expect(screen.queryByText('Coupon applied: -$15.00')).toBeNull();
+    await fillShipping();
+    await fireEvent.press(screen.getByTestId('Place Order'));
+
+    await screen.findByText('Order Placed Successfully!');
+    expect(createOrderMock.mock.calls[0][0]).not.toHaveProperty('coupon_code');
+  });
 });

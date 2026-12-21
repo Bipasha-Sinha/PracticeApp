@@ -68,7 +68,7 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
   - Acceptance: required fields are checked; both payment options are offered; the order body matches the web's; `DELETE /cart` follows; Order success can't go back to Checkout.
   - Files: `src/app/(app)/checkout.tsx`, `src/app/(app)/order-success/[id].tsx`, `src/lib/api.ts`, `src/__tests__/checkout.test.tsx`
 
-- [ ] **H2: Coupon**
+- [x] **H2: Coupon**
   - Acceptance: SAVE10 on $150 shows "Coupon applied: -$15.00"; NOPE shows "Coupon not found"; an applied code is sent with the order.
   - Files: `src/app/(app)/checkout.tsx`, `src/lib/api.ts`, `src/__tests__/checkout.test.tsx`
 

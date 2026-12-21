@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,9 +9,6 @@ import { ErrorMessage } from '@/components/error-message';
 import { Brand, Spacing } from '@/constants/theme';
 import { useCart } from '@/context/cart';
 import { formatAmount } from '@/lib/format';
-
-// TODO(H1): drop the cast once the checkout route exists.
-const CHECKOUT = '/checkout' as Href;
 
 export default function CartScreen() {
   const { cart, loading, refresh, updateCartItem, removeFromCart } = useCart();
@@ -91,7 +88,7 @@ export default function CartScreen() {
           <SummaryRow label="Subtotal" value={formatAmount(cart?.total_amount ?? 0)} />
           <SummaryRow label="Shipping" value="Free" />
           <SummaryRow strong label="Total" value={formatAmount(cart?.total_amount ?? 0)} />
-          <Button label="Proceed to Checkout" onPress={() => router.push(CHECKOUT)} />
+          <Button label="Proceed to Checkout" onPress={() => router.push('/checkout')} />
           <Button label="Continue Shopping" onPress={backToProducts} variant="link" />
         </View>
       </ScrollView>

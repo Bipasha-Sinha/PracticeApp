@@ -4,6 +4,8 @@ import { getApiUrl } from '@/config';
 import {
   addToCart,
   api,
+  clearCart,
+  createOrder,
   getCart,
   getCurrentUser,
   removeCartItem,
@@ -192,10 +194,38 @@ describe('cart', () => {
     expect(lastRequest().url).toBe('/cart/51');
   });
 
+  it('clears the cart', async () => {
+    respond(200, {});
+
+    await clearCart();
+
+    expect(lastRequest().method).toBe('delete');
+    expect(lastRequest().url).toBe('/cart');
+  });
+
   it("shows the backend's message for a rejected request", async () => {
     respond(400, { detail: 'Insufficient stock' });
 
     await expect(addToCart(1, 99)).rejects.toMatchObject({ status: 400, message: 'Insufficient stock' });
+  });
+});
+
+describe('createOrder', () => {
+  it('posts the order and returns its id', async () => {
+    respond(201, { id: 77, order_number: 'ORD-77' });
+    const order = {
+      items: [{ product_id: 1, quantity: 2, selected_options: {} }],
+      payment_method: 'cash_on_delivery' as const,
+      shipping_method: 'standard' as const,
+      shipping_address: { street: '1 Main St', city: 'Austin', state: 'TX', postal_code: '73301', country: 'US' },
+      customer_notes: '',
+    };
+
+    await expect(createOrder(order)).resolves.toMatchObject({ id: 77 });
+
+    expect(lastRequest().method).toBe('post');
+    expect(lastRequest().url).toBe('/orders');
+    expect(JSON.parse(lastRequest().data)).toEqual(order);
   });
 });
 

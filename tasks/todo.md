@@ -64,7 +64,7 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
 
 ## Module: checkout (`SPEC-checkout.md`)
 
-- [ ] **H1: Checkout form, Place Order and Order success**
+- [x] **H1: Checkout form, Place Order and Order success**
   - Acceptance: required fields are checked; both payment options are offered; the order body matches the web's; `DELETE /cart` follows; Order success can't go back to Checkout.
   - Files: `src/app/(app)/checkout.tsx`, `src/app/(app)/order-success/[id].tsx`, `src/lib/api.ts`, `src/__tests__/checkout.test.tsx`
 

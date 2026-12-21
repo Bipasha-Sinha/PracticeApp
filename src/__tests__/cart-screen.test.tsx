@@ -172,17 +172,6 @@ it('says it is loading before the first load finishes', async () => {
   expect(await screen.findByText('Loading cart...')).toBeOnTheScreen();
 });
 
-// Until H1 adds the checkout screen, the press lands on Expo Router's
-// not-found page. H1 replaces this with a test that Checkout opens.
-it('leaves for Checkout', async () => {
-  await openCart();
-
-  await fireEvent.press(screen.getByTestId('Proceed to Checkout'));
-
-  expect(await screen.findByTestId('expo-router-unmatched')).toBeOnTheScreen();
-  expect(screen.queryByText('Shopping Cart')).toBeNull();
-});
-
 it('returns to Products with Continue Shopping', async () => {
   await renderRouter('./src/app', { initialUrl: '/' });
   await fireEvent.press(await screen.findByTestId('Cart'));

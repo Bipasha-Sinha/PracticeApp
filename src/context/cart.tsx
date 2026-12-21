@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useState, type PropsWithChi
 
 import {
   addToCart as postCartItem,
+  clearCart as deleteCart,
   getCart,
   removeCartItem,
   updateCartItem as putCartItem,
@@ -20,6 +21,8 @@ type CartState = {
   updateCartItem: (itemId: number, quantity: number) => Promise<void>;
   /** Rejects with the API error; the cart is reloaded only on success. */
   removeFromCart: (itemId: number) => Promise<void>;
+  /** Rejects with the API error. Empties the cart without reloading, as on the web. */
+  clearCart: () => Promise<void>;
 };
 
 /** Null when loading fails, as on the web. Never rejects. */
@@ -79,8 +82,13 @@ export function CartProvider({ children }: PropsWithChildren) {
     await refresh();
   }
 
+  async function clearCart() {
+    await deleteCart();
+    setCart(null);
+  }
+
   return (
-    <CartContext value={{ cart, loading, refresh, addToCart, updateCartItem, removeFromCart }}>
+    <CartContext value={{ cart, loading, refresh, addToCart, updateCartItem, removeFromCart, clearCart }}>
       {children}
     </CartContext>
   );

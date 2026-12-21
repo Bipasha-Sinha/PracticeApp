@@ -37,6 +37,7 @@ export type CartItem = {
   id: number;
   product_id: number;
   quantity: number;
+  selected_options?: Record<string, unknown> | null;
   product: Product | null;
 };
 
@@ -45,6 +46,16 @@ export type Cart = {
   total_items: number;
   total_amount: number;
   item_count: number;
+};
+
+/** The order body, built as the web app's Checkout page builds it. */
+export type OrderInput = {
+  items: { product_id: number; quantity: number; selected_options: Record<string, unknown> }[];
+  payment_method: 'credit_card' | 'cash_on_delivery';
+  shipping_method: 'standard';
+  shipping_address: { street: string; city: string; state: string; postal_code: string; country: string };
+  customer_notes: string;
+  coupon_code?: string;
 };
 
 export type LoginResponse = {
@@ -161,6 +172,15 @@ export async function updateCartItem(itemId: number, quantity: number) {
 
 export async function removeCartItem(itemId: number) {
   await api.delete(`/cart/${itemId}`);
+}
+
+export async function clearCart() {
+  await api.delete('/cart');
+}
+
+export async function createOrder(order: OrderInput) {
+  const { data } = await api.post<{ id: number }>('/orders', order);
+  return data;
 }
 
 function toApiError(error: unknown) {

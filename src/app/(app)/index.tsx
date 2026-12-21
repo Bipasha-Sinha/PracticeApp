@@ -44,7 +44,10 @@ export default function ProductsScreen() {
         <Text accessibilityRole="header" style={styles.title}>
           Our Products
         </Text>
-        <Button label="Logout" onPress={() => void handleLogout()} variant="secondary" />
+        <View style={styles.headerButtons}>
+          <Button label="Cart" onPress={() => router.push('/cart')} variant="secondary" />
+          <Button label="Logout" onPress={() => void handleLogout()} variant="secondary" />
+        </View>
       </View>
       {logoutError && <ErrorMessage banner message={logoutError} style={styles.spaced} />}
 
@@ -103,6 +106,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
   },
+  headerButtons: { flexDirection: 'row', gap: Spacing.two },
   title: { flexShrink: 1, fontSize: 24, fontWeight: 700, color: Brand.heading },
   spaced: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
   list: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.four },

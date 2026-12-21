@@ -6,6 +6,8 @@ import {
   api,
   getCart,
   getCurrentUser,
+  removeCartItem,
+  updateCartItem,
   login,
   onSessionExpired,
   REQUEST_TIMEOUT_MS,
@@ -169,6 +171,31 @@ describe('cart', () => {
     expect(lastRequest().method).toBe('post');
     expect(lastRequest().url).toBe('/cart');
     expect(JSON.parse(lastRequest().data)).toEqual({ product_id: 1, quantity: 2 });
+  });
+
+  it('updates a quantity', async () => {
+    respond(200, {});
+
+    await updateCartItem(51, 3);
+
+    expect(lastRequest().method).toBe('put');
+    expect(lastRequest().url).toBe('/cart/51');
+    expect(JSON.parse(lastRequest().data)).toEqual({ quantity: 3 });
+  });
+
+  it('removes an item', async () => {
+    respond(200, {});
+
+    await removeCartItem(51);
+
+    expect(lastRequest().method).toBe('delete');
+    expect(lastRequest().url).toBe('/cart/51');
+  });
+
+  it("shows the backend's message for a rejected request", async () => {
+    respond(400, { detail: 'Insufficient stock' });
+
+    await expect(addToCart(1, 99)).rejects.toMatchObject({ status: 400, message: 'Insufficient stock' });
   });
 });
 

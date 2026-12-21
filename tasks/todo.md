@@ -54,7 +54,7 @@ Plan: `tasks/plan.md`. Specs: `specs/`.
   - Acceptance: the cart loads after login and clears on logout; "Product added to cart!" and "Failed to add product to cart" show on screen.
   - Files: `src/context/cart.tsx`, `src/lib/api.ts`, `src/app/(app)/_layout.tsx`, `src/app/(app)/products/[id].tsx`, `src/__tests__/cart.test.tsx`
 
-- [ ] **K2: Cart screen and Cart button**
+- [x] **K2: Cart screen and Cart button**
   - Acceptance: items show sale prices; "-", "+" and "Remove" work, with errors shown on screen; summary; empty state; "Proceed to Checkout" and "Continue Shopping".
   - Files: `src/app/(app)/cart.tsx`, `src/components/cart-item.tsx`, `src/app/(app)/index.tsx`, `src/__tests__/cart-screen.test.tsx`
 

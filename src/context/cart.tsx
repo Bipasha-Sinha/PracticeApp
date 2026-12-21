@@ -1,6 +1,12 @@
-import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
+import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 
-import { addToCart as postCartItem, getCart, type Cart } from '@/lib/api';
+import {
+  addToCart as postCartItem,
+  getCart,
+  removeCartItem,
+  updateCartItem as putCartItem,
+  type Cart,
+} from '@/lib/api';
 
 type CartState = {
   /** Null before the first load, and after a failed load, as on the web. */
@@ -10,6 +16,10 @@ type CartState = {
   refresh: () => Promise<void>;
   /** Rejects with the API error; the cart is reloaded only on success. */
   addToCart: (productId: number, quantity: number) => Promise<void>;
+  /** Rejects with the API error; the cart is reloaded only on success. */
+  updateCartItem: (itemId: number, quantity: number) => Promise<void>;
+  /** Rejects with the API error; the cart is reloaded only on success. */
+  removeFromCart: (itemId: number) => Promise<void>;
 };
 
 /** Null when loading fails, as on the web. Never rejects. */
@@ -39,18 +49,19 @@ export function CartProvider({ children }: PropsWithChildren) {
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
 
-  function show(loaded: Cart | null) {
+  // Stable, so screens can reload the cart from an effect without looping.
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const loaded = await fetchCart();
     setCart(loaded);
     setLoading(false);
-  }
-
-  async function refresh() {
-    setLoading(true);
-    show(await fetchCart());
-  }
+  }, []);
 
   useEffect(() => {
-    void fetchCart().then(show);
+    void fetchCart().then((loaded) => {
+      setCart(loaded);
+      setLoading(false);
+    });
   }, []);
 
   async function addToCart(productId: number, quantity: number) {
@@ -58,5 +69,19 @@ export function CartProvider({ children }: PropsWithChildren) {
     await refresh();
   }
 
-  return <CartContext value={{ cart, loading, refresh, addToCart }}>{children}</CartContext>;
+  async function updateCartItem(itemId: number, quantity: number) {
+    await putCartItem(itemId, quantity);
+    await refresh();
+  }
+
+  async function removeFromCart(itemId: number) {
+    await removeCartItem(itemId);
+    await refresh();
+  }
+
+  return (
+    <CartContext value={{ cart, loading, refresh, addToCart, updateCartItem, removeFromCart }}>
+      {children}
+    </CartContext>
+  );
 }

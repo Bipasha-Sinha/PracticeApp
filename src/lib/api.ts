@@ -155,6 +155,14 @@ export async function addToCart(productId: number, quantity: number) {
   await api.post('/cart', { product_id: productId, quantity });
 }
 
+export async function updateCartItem(itemId: number, quantity: number) {
+  await api.put(`/cart/${itemId}`, { quantity });
+}
+
+export async function removeCartItem(itemId: number) {
+  await api.delete(`/cart/${itemId}`);
+}
+
 function toApiError(error: unknown) {
   if (error instanceof ApiError) return error;
   if (!isAxiosError(error)) return new ApiError(GENERIC_MESSAGE, null);
@@ -167,7 +175,9 @@ function toApiError(error: unknown) {
 function getErrorMessage(status: number, body: unknown) {
   const detail = (body as { detail?: unknown } | null)?.detail;
 
-  if (status === 401 && typeof detail === 'string') {
+  // Client errors carry a message meant for the user, such as "Insufficient stock".
+  // Server errors may leak internals, so they get the generic message.
+  if (status >= 400 && status < 500 && status !== 422 && typeof detail === 'string') {
     return detail;
   }
   if (status === 422 && Array.isArray(detail)) {

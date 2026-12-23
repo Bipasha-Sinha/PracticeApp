@@ -26,6 +26,25 @@ export const Colors = {
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
+/** TestNeo brand colors, matching the web app. The same in light and dark mode. */
+export const Brand = {
+  gradientStart: '#0ea5e9',
+  gradientEnd: '#0369a1',
+  // One shade darker than the web button, so white text meets WCAG AA contrast.
+  button: '#0369a1',
+  card: '#ffffff',
+  secondary: '#e5e7eb',
+  screen: '#f9fafb',
+  heading: '#111827',
+  label: '#374151',
+  muted: '#4b5563',
+  placeholder: '#6b7280',
+  border: '#d1d5db',
+  error: '#b91c1c',
+  errorBackground: '#fef2f2',
+  errorBorder: '#fecaca',
+} as const;
+
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */
